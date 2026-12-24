@@ -1,0 +1,26 @@
+services:
+  chime:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: chime-crop-intelligence:local
+    restart: unless-stopped
+    environment:
+      CHIME_HOST: 0.0.0.0
+      CHIME_PORT: 8080
+      CHIME_DATABASE_PATH: /data/chime.sqlite3
+      CHIME_API_TOKEN: ${CHIME_API_TOKEN:-}
+    ports:
+      - "127.0.0.1:${CHIME_PUBLISHED_PORT:-8080}:8080"
+    volumes:
+      - chime-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,noexec,nosuid
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  chime-data:
