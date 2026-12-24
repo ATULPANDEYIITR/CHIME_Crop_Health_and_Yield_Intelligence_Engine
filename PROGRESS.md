@@ -3,40 +3,52 @@
 ## 2026-12-24 — Repository completion pass
 
 ### Completed
-- Confirmed `main` is the default branch and GitHub reports admin, maintain, pull, and push permissions for the connected account.
-- Inspected all five existing files, the two-commit history, the `main` branch, and issue/PR search results (no open issues or pull requests were returned).
-- Recorded original recovery commit: `a299710536ec8d378daefc477c9d1a85521087d8`.
-- Baseline: `main.py` printed an initialization message; the C++17 starter configured, compiled, and printed an initialization message. No tests or app behavior existed.
-- Built a Python crop-observation domain engine with bounded validation, crop reference profiles, weighted health score, stress signals, recommendations, and explicitly heuristic yield arithmetic.
-- Added SQLite persistence, same-origin WSGI API, API token option, request limits, browser security headers, and responsive dashboard with CSV export.
+- Confirmed repository access and the `main` default branch; the connected account had admin, maintain, pull, and push permission.
+- Inspected the starter files, two-commit history, branches, workflows, issues, and pull requests. No open issues or pull requests were found.
+- Preserved the original recovery point: `a299710536ec8d378daefc477c9d1a85521087d8`.
+- Baseline: the Python entry point only printed an initialization message; the C++17 starter compiled and printed an initialization message. No application logic or tests existed.
+- Implemented the crop-observation engine, crop reference profiles, bounded input validation, weighted health index, stress indicators, and transparent recommendations.
+- Added indicative yield-planning arithmetic. Its illustrative baselines and reference bands are explicitly not locally calibrated or validated.
+- Added SQLite persistence, a versioned WSGI API, request limits, structured errors, optional bearer-token protection, and security response headers.
+- Built a responsive field dashboard with KPI summaries, crop and risk comparisons, field register, search, entry workflow, and CSV export.
 - Replaced the C++ starter with a reusable C++17 diagnostic library, CLI, and CTest target.
-- Added Python tests, CI workflow, Dockerfile, Compose configuration, `.env.example`, `.dockerignore`, security/architecture/model docs, `PLAN.md`, and this log.
+- Added 20 Python unit/integration tests and one C++ CTest suite.
+- Added Dockerfile, loopback-only Compose configuration, environment template, ignore rules, CI, architecture/model/security docs, changelog, and this tracker.
 
-### Decisions
-- The app intentionally starts without seeded field data. All displayed field records must be entered by an operator.
-- Crop baselines and reference bands are illustrative and not locally calibrated; documentation warns against using them as validated forecasts or prescriptions.
-- SQLite is the default single-node data store; remote access requires a trusted reverse proxy, network restriction, and configured API token.
+### Remote commits on main
+- `8562697` — `feat: implement crop health and yield intelligence platform`
+- `6f59426` — `feat: add C++17 crop diagnostic engine and tests`
+- `f497ea3` — `docs: add architecture security and deployment guidance`
+- `a65d55c` — `ci: add Python C++ and container validation workflow`
+
+### Recovery and CI verification
+- Created and verified annotated tag `backup-before-agent`, pointing to the exact original commit `a299710536ec8d378daefc477c9d1a85521087d8`.
+- GitHub Actions CI run `51502724568` completed successfully.
+- Python 3.11, 3.12, and 3.13 jobs all passed: compile checks, all 20 tests, C++17 configure/build, CTest, CLI smoke test, and browser JavaScript syntax check.
+- The independent container-build job passed and built the Docker image.
+- The Actions runner performed a fresh checkout of the published repository and installed the production WSGI dependency.
+- Temporary source-transfer payloads and one-time bootstrap workflows were removed. The only remaining workflow is `.github/workflows/ci.yml`.
+
+### Decisions and safety
+- No sample farm observations are seeded; field records are operator-entered.
+- Crop baselines and reference bands are illustrative and not locally calibrated. Yield outputs are planning indicators, not harvest forecasts or agronomic prescriptions.
+- SQLite is the default single-node data store. Remote exposure requires a trusted reverse proxy, network restrictions, and a configured API token.
 - No external integrations, paid services, new license, or production resource changes were introduced.
+- No credentials or field-personal data were committed. The API token example is intentionally blank.
 
-### Blockers / limitations
-- A normal Git clone could not resolve `github.com` from this execution environment. Files were read and will be written using the connected GitHub API.
-- The available GitHub connector does not expose a tag-creation operation. A one-time GitHub Actions materialization workflow will attempt to create and push `backup-before-agent` at the original commit SHA before publishing product commits.
-- Branch-protection details are unavailable to this GitHub App integration (GitHub returned 403 for the protection endpoint); repository metadata does confirm push permission.
-- GitHub Actions results can only be confirmed after the push; no remote workflow run has yet executed for this completion pass.
-
-### Next steps
-- Complete local tests, C++ build, static checks, and security-sensitive diff review.
-- Commit the verified application and infrastructure as separate logical commits to `main` using the non-force GitHub Git Data API.
-- Re-read changed files and check commit status/workflow runs. Do not claim a release, live deployment, or clean clone unless verified.
+### Remaining limitations
+- A direct Git clone from this execution environment could not resolve `github.com`. A clean GitHub Actions checkout and full remote build/test/container verification succeeded instead.
+- Branch-protection details could not be read by the GitHub App integration (GitHub returned 403 for that endpoint). All required direct pushes to `main` completed successfully; no protection bypass was used.
+- The application is not deployed to a public host. No hosting provider, deployment credentials, or existing production target was configured, and no new paid service was introduced.
+- A versioned release tag/release is the final outstanding step and will only be created after successful CI.
 
 ### Local verification results
-- Python 3.13.5: `compileall` passed; all 20 `unittest` cases passed.
+- Python 3.13: `compileall` passed; all 20 `unittest` cases passed.
 - CMake 3.31.6 / GNU C++ 14.2: C++17 release build passed; CTest passed (1/1); CLI smoke test returned a bounded score.
-- Live HTTP smoke test: dashboard returned HTTP 200, health endpoint returned `ok`, POST field creation returned HTTP 201, and the summary returned the saved field.
-- JavaScript syntax check (`node --check`) passed; Docker Compose and CI YAML parsed successfully; staged-diff whitespace check passed.
-- Secret-pattern scan found no common API-key or private-key patterns. No runtime field data or actual credentials are included in the source tree.
+- Live HTTP smoke test: dashboard returned HTTP 200, health endpoint returned `ok`, field creation returned HTTP 201, and the summary reflected the saved observation.
+- JavaScript syntax check, Compose/CI YAML parsing, staged-diff whitespace check, and secret-pattern scan passed.
+- Local Docker and Waitress installation were unavailable because this execution environment has no Docker binary and no package-index network access; the remote CI container build and Waitress install both succeeded.
 
-### Environment constraints
-- Waitress is specified as a production dependency but is not installed in this offline execution environment. The local server smoke test used the built-in threaded fallback; the CI and Docker build install Waitress.
-- Docker is not installed in this execution environment, so the image build is delegated to the repository CI job.
-- A fresh remote checkout and remote workflow result must be confirmed after publishing the commits. The CI workflow performs this clean-checkout verification.
+### Next steps
+- Create the `v1.0.0` annotated tag and GitHub release only after the final CI run succeeds.
+- Recheck the final release and repository status. Do not claim a live deployment without a configured host and successful deployment evidence.
