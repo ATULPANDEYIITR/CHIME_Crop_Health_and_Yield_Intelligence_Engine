@@ -25,6 +25,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           original="a299710536ec8d378daefc477c9d1a85521087d8"
           if ! git cat-file -e "${original}^{commit}"; then
             echo "::error::The expected starting commit is not present."
