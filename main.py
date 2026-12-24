@@ -1,9 +1,6 @@
-"""
-CHIME_Crop_Health_and_Yield_Intelligence_Engine
-"""
+"""Convenience entry point for the CHIME application."""
 
-def main():
-    print("Project initialized successfully.")
+from chime.__main__ import main
 
 
 if __name__ == "__main__":

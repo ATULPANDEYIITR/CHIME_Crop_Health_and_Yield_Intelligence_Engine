@@ -9,13 +9,38 @@ Thumbs.db
 # Logs
 *.log
 
-# Environment files
+# Environment and secrets
 .env
 .env.*
+!.env.example
+*.pem
+*.key
 
-# C/C++
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Runtime data
+/data/
+data/*.sqlite3
+data/*.sqlite3-shm
+data/*.sqlite3-wal
+
+# C/C++ and CMake
 build/
 cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
 *.o
 *.obj
 *.exe
@@ -24,8 +49,5 @@ cmake-build-*/
 *.a
 *.out
 
-# CMake
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
+# Container / editor output
+.DS_Store

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#12251f">
+  <meta name="description" content="CHIME turns crop observations into transparent crop-health signals and indicative yield planning estimates.">
+  <title>CHIME | Crop Intelligence</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/assets/app.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" href="#overview" aria-label="CHIME home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M31 7C18 7 9 13 9 24c0 5 3 9 8 9 9 0 15-10 14-26Z"/><path d="M8 34c5-9 10-13 19-19"/></svg></span>
+        <span><strong>CHIME</strong><small>FIELD INTELLIGENCE</small></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <nav class="side-nav">
+        <a class="nav-link active" href="#overview"><span class="nav-icon" aria-hidden="true">◫</span>Overview</a>
+        <a class="nav-link" href="#field-register"><span class="nav-icon" aria-hidden="true">⌖</span>Field register</a>
+        <a class="nav-link" href="#insights"><span class="nav-icon" aria-hidden="true">⌁</span>Crop insights</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="side-note">
+          <span class="side-note-dot"></span>
+          <div><strong>Decision support</strong><p>Built around observed field data, not invented readings.</p></div>
+        </div>
+        <div class="sidebar-foot">CHIME <span>v1.0.0</span></div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <div class="breadcrumbs"><span>Workspace</span><span class="crumb-separator">/</span><strong>Overview</strong></div>
+        <div class="topbar-actions">
+          <span class="live-pill"><span></span>LOCAL DATA STORE</span>
+          <button class="icon-button" id="token-button" type="button" aria-label="Manage API access" title="Manage API access">◉</button>
+          <div class="avatar" aria-hidden="true">C</div>
+        </div>
+      </header>
+
+      <section class="welcome-row">
+        <div>
+          <p class="eyebrow">CROP HEALTH &amp; YIELD INTELLIGENCE</p>
+          <h1>See the field.<br><span>Understand the signal.</span></h1>
+          <p class="welcome-copy">A clear operating picture from vegetation, soil and weather observations, with every assessment traceable to its inputs.</p>
+        </div>
+        <div class="welcome-art" aria-hidden="true">
+          <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+          <div class="art-sun"></div><div class="art-field field-back"></div><div class="art-field field-front"></div>
+          <div class="art-stem stem-one"></div><div class="art-stem stem-two"></div><div class="art-stem stem-three"></div>
+          <div class="art-leaf leaf-one"></div><div class="art-leaf leaf-two"></div><div class="art-leaf leaf-three"></div>
+        </div>
+      </section>
+
+      <div class="section-heading overview-heading">
+        <div><p class="eyebrow">AT A GLANCE</p><h2>Field overview</h2></div>
+        <span class="updated-label" id="last-updated">Waiting for field data</span>
+      </div>
+
+      <section class="stat-grid" aria-label="Field summary" aria-live="polite">
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">REGISTERED FIELDS</span><span class="stat-symbol symbol-sage">⌖</span></div>
+          <strong class="stat-value" id="stat-fields">—</strong><span class="stat-foot">Active field records</span>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">AVERAGE HEALTH</span><span class="stat-symbol symbol-blue">⌁</span></div>
+          <strong class="stat-value" id="stat-health">—<small>/100</small></strong><span class="stat-foot">Weighted observation score</span>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">INDICATIVE YIELD</span><span class="stat-symbol symbol-amber">↗</span></div>
+          <strong class="stat-value" id="stat-yield">—<small>t</small></strong><span class="stat-foot">Planning estimate across fields</span>
+        </article>
+        <article class="stat-card">
+          <div class="stat-top"><span class="stat-label">NEEDS ATTENTION</span><span class="stat-symbol symbol-rose">!</span></div>
+          <strong class="stat-value" id="stat-risk">—</strong><span class="stat-foot">Fields in elevated risk band</span>
+        </article>
+      </section>
+
+      <section class="content-grid" id="insights">
+        <article class="panel crop-panel">
+          <div class="panel-heading"><div><p class="eyebrow">CROP MIX</p><h2>Performance by crop</h2></div><span class="panel-tag">HEALTH INDEX</span></div>
+          <div class="crop-breakdown" id="crop-breakdown"><div class="empty-inline">Add field observations to see crop performance.</div></div>
+          <div class="panel-footnote">Average health score by crop · 0–100 scale</div>
+        </article>
+        <article class="panel signal-panel">
+          <div class="panel-heading"><div><p class="eyebrow">FIELD SIGNAL</p><h2>Risk distribution</h2></div><span class="signal-icon" aria-hidden="true">◈</span></div>
+          <div class="risk-stack" id="risk-breakdown">
+            <div class="empty-inline">No assessed fields yet.</div>
+          </div>
+          <div class="risk-legend"><span><i class="dot stable"></i>Stable</span><span><i class="dot watch"></i>Watch</span><span><i class="dot elevated"></i>Elevated</span></div>
+        </article>
+      </section>
+
+      <section class="panel register-panel" id="field-register">
+        <div class="register-header">
+          <div><p class="eyebrow">YOUR FIELD INVENTORY</p><h2>Field register</h2><p class="panel-subtitle">Each record stores its input readings and the resulting assessment.</p></div>
+          <div class="register-actions"><button class="button button-secondary" id="export-button" type="button" disabled>↓ Export CSV</button><button class="button button-primary" id="add-field-button" type="button"><span>＋</span> Add field</button></div>
+        </div>
+        <div class="table-tools">
+          <label class="search-box"><span aria-hidden="true">⌕</span><input id="field-search" type="search" placeholder="Search field, location or crop" autocomplete="off"></label>
+          <span class="record-count" id="record-count">0 RECORDS</span>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>FIELD / LOCATION</th><th>CROP</th><th>GROWTH STAGE</th><th>AREA</th><th>HEALTH</th><th>RISK</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody id="field-rows"><tr><td colspan="7" class="empty-table"><span class="empty-icon">⌖</span><strong>Your field register is ready</strong><span>Add a field observation to start building your crop intelligence view.</span><button class="button button-primary" type="button" id="empty-add-button">Add first field</button></td></tr></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="app-footer"><span>CHIME · Crop Health and Yield Intelligence Engine</span><span>Rule-based decision support · <a href="https://github.com/ATULPANDEYIITR/CHIME_Crop_Health_and_Yield_Intelligence_Engine/blob/main/docs/assessment-model.md" target="_blank" rel="noreferrer">Model notes</a></span></footer>
+    </main>
+  </div>
+
+  <dialog class="modal" id="field-dialog" aria-labelledby="field-dialog-title">
+    <form id="field-form" novalidate>
+      <div class="modal-header"><div><p class="eyebrow">NEW OBSERVATION</p><h2 id="field-dialog-title">Register a field</h2><p>Enter measured values. CHIME will calculate a transparent indicative assessment.</p></div><button class="close-button" type="button" data-close="field-dialog" aria-label="Close">×</button></div>
+      <div class="form-grid">
+        <label class="form-field span-two">Field name<input name="name" maxlength="120" required placeholder="e.g. North Block"></label>
+        <label class="form-field span-two">Location<input name="location" maxlength="180" required placeholder="Village, district or coordinates"></label>
+        <label class="form-field">Crop<select name="crop" id="crop-select" required></select></label>
+        <label class="form-field">Growth stage<select name="growth_stage" id="stage-select" required></select></label>
+        <label class="form-field">Area (hectares)<input name="area_ha" type="number" min="0.01" max="100000" step="0.01" required placeholder="2.5"></label>
+        <label class="form-field">Days after sowing<input name="days_after_sowing" type="number" min="0" max="500" step="1" required placeholder="45"></label>
+        <div class="form-divider span-two"><span>FIELD MEASUREMENTS</span><small>Use recent, representative readings</small></div>
+        <label class="form-field">NDVI <span class="field-hint">0.00–1.00</span><input name="ndvi" type="number" min="0" max="1" step="0.01" required placeholder="0.72"></label>
+        <label class="form-field">Soil moisture (%)<input name="soil_moisture_pct" type="number" min="0" max="100" step="0.1" required placeholder="42"></label>
+        <label class="form-field">Soil pH<input name="soil_ph" type="number" min="3" max="10" step="0.1" required placeholder="6.5"></label>
+        <label class="form-field">Temperature (°C)<input name="temperature_c" type="number" min="-20" max="65" step="0.1" required placeholder="27"></label>
+        <label class="form-field span-two">Rainfall in last 7 days (mm)<input name="rainfall_7d_mm" type="number" min="0" max="1000" step="0.1" required placeholder="24"></label>
+      </div>
+      <p class="form-error" id="form-error" role="alert"></p>
+      <div class="modal-actions"><button class="button button-secondary" type="button" data-close="field-dialog">Cancel</button><button class="button button-primary" type="submit" id="save-field-button">Save observation <span>→</span></button></div>
+      <p class="modal-disclaimer">Yield values are indicative planning estimates, not guaranteed harvest forecasts or agronomic prescriptions.</p>
+    </form>
+  </dialog>
+
+  <dialog class="modal auth-modal" id="auth-dialog" aria-labelledby="auth-title">
+    <form id="auth-form">
+      <div class="modal-header"><div><p class="eyebrow">PROTECTED WORKSPACE</p><h2 id="auth-title">Connect to CHIME</h2><p>This deployment requires an API token. The token stays in this browser session only.</p></div><button class="close-button" type="button" data-close="auth-dialog" aria-label="Close">×</button></div>
+      <label class="form-field">API token<input id="api-token-input" type="password" required autocomplete="current-password" placeholder="Paste your CHIME API token"></label>
+      <p class="form-error" id="auth-error" role="alert"></p>
+      <div class="modal-actions"><button class="button button-secondary" type="button" id="clear-token-button">Clear session</button><button class="button button-primary" type="submit">Connect <span>→</span></button></div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
