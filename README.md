@@ -6,13 +6,16 @@ CHIME is a field-observation dashboard and decision-support API. It turns operat
 
 ## What is included
 
-- **Field register:** create, view, search, and delete field observations. Records retain the exact submitted measurements and generated assessment.
+- **Field register:** create, view, search, filter by crop/risk, paginate, and delete field observations. Records retain the exact submitted measurements and generated assessment.
+- **Historical analytics:** daily health trends, crop breakdown, risk distribution, and recurring stress-signal counts for configurable windows up to 365 days.
+- **Audit history:** request-correlated field creation/deletion events, exposed through a protected API and a recent-activity dashboard feed.
 - **Crop health index:** weighted vegetation (35%), soil moisture (25%), pH (15%), temperature (15%), and seven-day rainfall (10%) components.
 - **Stress signals:** interpretable indicators and conservative follow-up suggestions linked to out-of-band readings.
 - **Indicative yield arithmetic:** crop baseline × health factor × field area, shown in metric tonnes with the assumptions disclosed.
-- **Dashboard:** responsive overview, crop comparison, risk distribution, and CSV export.
+- **Dashboard:** responsive overview, historical trends, stress indicators, recent audit activity, and filtered full-register CSV export.
 - **API:** same-origin JSON endpoints under `/api/v1`, with request validation, request-size limits, and optional bearer-token protection.
-- **Persistence:** SQLite with WAL mode and indexed field lookups.
+- **Persistence:** SQLite with WAL mode, indexed field lookups, and a versioned schema marker.
+- **Database operations:** verified online backups, read-only integrity checks, and documented restore steps.
 - **C++17 utility:** a standalone field-condition diagnostic score, separate from the crop-specific Python model.
 - **Operations:** Docker image, loopback-only Compose exposure, health check, non-root runtime, and GitHub Actions CI.
 
@@ -99,10 +102,13 @@ Health and configuration endpoints are public. Field and aggregate endpoints req
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/health` | Liveness probe and version |
+| `GET` | `/api/v1/health` | Process liveness and version |
+| `GET` | `/api/v1/ready` | Database readiness and active schema version |
 | `GET` | `/api/v1/config` | Crop and growth-stage choices, units |
 | `GET` | `/api/v1/summary` | Aggregate health, risk, and indicative yield |
-| `GET` | `/api/v1/fields?limit=100` | List field records (limit 1–200) |
+| `GET` | `/api/v1/analytics?days=30` | Historical health trends, crop performance, and stress signals |
+| `GET` | `/api/v1/audit?limit=100` | Protected field mutation audit history |
+| `GET` | `/api/v1/fields?limit=50&offset=0&crop=Wheat&risk_level=watch&search=north` | Search, filter, and paginate field records |
 | `POST` | `/api/v1/fields` | Validate, assess, and save a field observation |
 | `GET` | `/api/v1/fields/{id}` | Retrieve one field |
 | `DELETE` | `/api/v1/fields/{id}` | Delete one field |
@@ -153,6 +159,17 @@ ctest --test-dir build --output-on-failure
 
 GitHub Actions runs the Python suite on Python 3.11, 3.12, and 3.13, builds and tests the C++17 target, runs the CLI smoke test, and builds the Docker image.
 
+## Database backup and integrity
+
+Create a verified online backup and check a database without modifying it:
+
+```bash
+python -m chime backup --destination backups/chime-latest.sqlite3
+python -m chime integrity-check --database backups/chime-latest.sqlite3
+```
+
+Existing backup files are protected from accidental replacement; use `--overwrite` only after checking the destination. See [database operations](docs/operations.md) for Docker, retention, and restore guidance.
+
 ## Container deployment
 
 Build and start with Compose:
@@ -164,16 +181,16 @@ docker compose up -d
 
 The host port is bound to `127.0.0.1:8080`; the named `chime-data` volume persists the SQLite database. To configure an API token, copy `.env.example` to `.env`, set `CHIME_API_TOKEN` to a high-entropy secret, and restart the service. Do not commit `.env`.
 
-For remote access, put CHIME behind a TLS reverse proxy, restrict inbound network access, set a strong API token, and back up the persistent volume. The container runs as a non-root user, drops Linux capabilities, uses a read-only root filesystem, and exposes a health check. Do not publish an unprotected instance to the public internet.
+For remote access, put CHIME behind a TLS reverse proxy, restrict inbound network access, set a strong API token, and back up the persistent volume. The container runs as a non-root user, drops Linux capabilities, uses a read-only root filesystem, and exposes a database-readiness health check. Do not publish an unprotected instance to the public internet.
 
 ## Data, privacy, and troubleshooting
 
 - Field observations are stored locally in SQLite. The application does not send data to external services.
-- Back up the database while the application is stopped, or use SQLite's online backup mechanism. Restore into the configured `CHIME_DATABASE_PATH` and verify `/api/v1/health` plus the field register.
+- Back up the database while the application is stopped, or use SQLite's online backup mechanism. Restore into the configured `CHIME_DATABASE_PATH` and verify `/api/v1/health`, `/api/v1/ready`, and the field register.
 - `401 Unauthorized`: the API token is missing or invalid. Open the key control in the header and enter the configured token.
 - `503 Service Unavailable`: check database path permissions, available disk space, and whether the volume is mounted read/write.
 - Port already in use: change `CHIME_PORT` for a local run or `CHIME_PUBLISHED_PORT` for Compose.
 - Empty dashboard: this is expected until you enter real observations; CHIME intentionally does not seed fabricated data.
 - Unexpected assessment: check units, sensor calibration, measurement time, and the crop reference bands in `chime/domain.py`.
 
-See [SECURITY.md](SECURITY.md) for deployment boundaries and vulnerability reporting. The project currently has no repository license file; no license is implied by this README.
+See the [API reference](docs/api.md) for filter, pagination, audit, and analytics contracts. See [database operations](docs/operations.md) for verified backup, integrity, and restore guidance. See [SECURITY.md](SECURITY.md) for deployment boundaries and vulnerability reporting. The project currently has no repository license file; no license is implied by this README.

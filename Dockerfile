@@ -21,6 +21,6 @@ USER chime
 EXPOSE 8080
 VOLUME ["/data"]
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/api/v1/health', timeout=2).read()" || exit 1
+  CMD python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/api/v1/ready', timeout=2).read()" || exit 1
 
 CMD ["waitress-serve", "--listen=0.0.0.0:8080", "--threads=8", "chime.app:application"]
