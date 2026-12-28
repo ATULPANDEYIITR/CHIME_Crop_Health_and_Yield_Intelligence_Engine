@@ -167,3 +167,16 @@ thead { background: #fff; }th { padding: 12px 15px; color: #9aa59e; font-size: 8
 .table-pagination>div{display:flex;gap:8px}.table-pagination .button{min-height:34px;padding:0 11px;font-size:11px}
 @media(max-width:900px){.analytics-grid{grid-template-columns:1fr}}
 @media(max-width:620px){.analytics-stats{grid-template-columns:1fr}.table-pagination{align-items:flex-start;flex-direction:column}.filter-control{flex:1 1 auto}}
+
+
+/* Recent field mutation activity */
+.activity-panel { margin: 22px 0; }
+.activity-list { display:flex; flex-direction:column; }
+.activity-row { display:grid; grid-template-columns:30px minmax(0,1fr) auto; align-items:center; gap:12px; padding:13px 0; border-bottom:1px solid var(--line,#e2e8e2); }
+.activity-row:last-child { border-bottom:0; }
+.activity-marker { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#edf5ef; color:#2d8060; font-size:18px; font-weight:700; }
+.activity-content { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.activity-title { color:var(--ink,#1d3028); font-size:12px; }
+.activity-detail { color:var(--muted,#718078); font-size:10px; overflow-wrap:anywhere; }
+.activity-time { color:var(--muted,#718078); font-size:10px; text-align:right; white-space:nowrap; }
+@media(max-width:620px) { .activity-row { grid-template-columns:28px minmax(0,1fr); } .activity-time { grid-column:2; text-align:left; } }

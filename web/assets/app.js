@@ -4,7 +4,7 @@
   const $ = (selector) => document.querySelector(selector);
   const ui = {
     fields: [],
-    summary: null, analytics: null, fieldPage: 0, pageSize: 50,
+    summary: null, analytics: null, audit: null, fieldPage: 0, pageSize: 50,
     fieldTotal: 0, fieldHasMore: false, searchTimer: null,
     token: sessionStorage.getItem("chime_api_token") || "", toastTimer: null,
   };
@@ -153,10 +153,41 @@
     }
   }
 
+  function renderAudit(page) {
+    ui.audit = page;
+    const host = $("#activity-list");
+    host.replaceChildren();
+    if (!page.items.length) {
+      host.append(makeText("div", "No field mutations have been recorded yet.", "empty-inline"));
+      return;
+    }
+    const labels = {
+      "field.created": "Field registered",
+      "field.deleted": "Field removed",
+    };
+    page.items.forEach((event) => {
+      const row = document.createElement("article"); row.className = "activity-row";
+      const marker = makeText("span", event.event_type === "field.deleted" ? "−" : "+", "activity-marker");
+      marker.setAttribute("aria-hidden", "true");
+      const content = document.createElement("div"); content.className = "activity-content";
+      const title = makeText("strong", labels[event.event_type] || event.event_type, "activity-title");
+      const detail = makeText("span", `${event.actor.replaceAll("_", " ")} · field ${event.resource_id.slice(0, 8)} · request ${event.request_id.slice(0, 8)}`, "activity-detail");
+      content.append(title, detail);
+      const time = makeText("time", new Date(event.occurred_at).toLocaleString(), "activity-time");
+      time.dateTime = event.occurred_at;
+      row.append(marker, content, time);
+      host.append(row);
+    });
+  }
+
   async function loadDashboard() {
     const days=Number($("#analytics-window").value||30);
-    const [summary,analytics]=await Promise.all([api("/api/v1/summary"),api(`/api/v1/analytics?days=${days}`)]);
-    renderSummary(summary);renderAnalytics(analytics);await loadFields();
+    const [summary,analytics,audit]=await Promise.all([
+      api("/api/v1/summary"),
+      api(`/api/v1/analytics?days=${days}`),
+      api("/api/v1/audit?limit=12"),
+    ]);
+    renderSummary(summary);renderAnalytics(analytics);renderAudit(audit);await loadFields();
   }
   async function loadFields() {
     const params=new URLSearchParams({limit:String(ui.pageSize),offset:String(ui.fieldPage*ui.pageSize)});
@@ -195,26 +226,51 @@
     notify(error.message || "Something went wrong.", true);
   }
 
-  function exportCsv() {
-    if (!ui.fields.length) return;
-    const columns = ["name", "location", "crop", "growth_stage", "area_ha", "ndvi", "soil_moisture_pct", "soil_ph", "temperature_c", "rainfall_7d_mm", "days_after_sowing", "health_score", "risk_level", "estimated_yield_t_ha", "estimated_total_yield_tonnes"];
-    const rows = [columns.join(",")];
-    ui.fields.forEach((field) => {
-      const record = { ...field.observation, health_score: field.health_score, risk_level: field.risk_level,
-        estimated_yield_t_ha: field.analysis.estimated_yield_t_ha,
-        estimated_total_yield_tonnes: field.analysis.estimated_total_yield_tonnes };
-      rows.push(columns.map((key) => csvCell(record[key])).join(","));
-    });
-    const blob = new Blob(["\uFEFF", rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob); const link = document.createElement("a");
-    link.href = url; link.download = `chime-fields-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.append(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+  async function exportCsv() {
+    if (!ui.fieldTotal) return;
+    const button = $("#export-button");
+    button.disabled = true;
+    const filters = {
+      search: $("#field-search").value.trim(),
+      crop: $("#crop-filter").value,
+      risk_level: $("#risk-filter").value,
+    };
+    try {
+      const fields = [];
+      let offset = 0;
+      let hasMore = true;
+      while (hasMore) {
+        const params = new URLSearchParams({ limit: "200", offset: String(offset) });
+        Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
+        const page = await api(`/api/v1/fields?${params.toString()}`);
+        if (!page.items.length && page.has_more) throw new Error("The export stopped because the server returned an empty page with more records pending.");
+        fields.push(...page.items);
+        offset += page.items.length;
+        hasMore = page.has_more;
+        if (offset > 1_000_000) throw new Error("The export exceeded the supported pagination range. Narrow the filters and try again.");
+      }
+      const columns = ["name", "location", "crop", "growth_stage", "area_ha", "ndvi", "soil_moisture_pct", "soil_ph", "temperature_c", "rainfall_7d_mm", "days_after_sowing", "health_score", "risk_level", "estimated_yield_t_ha", "estimated_total_yield_tonnes"];
+      const rows = [columns.join(",")];
+      fields.forEach((field) => {
+        const record = { ...field.observation, health_score: field.health_score, risk_level: field.risk_level,
+          estimated_yield_t_ha: field.analysis.estimated_yield_t_ha,
+          estimated_total_yield_tonnes: field.analysis.estimated_total_yield_tonnes };
+        rows.push(columns.map((key) => csvCell(record[key])).join(","));
+      });
+      const blob = new Blob(["\uFEFF", rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob); const link = document.createElement("a");
+      link.href = url; link.download = `chime-fields-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.append(link); link.click(); link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify(`Exported ${formatNumber(fields.length, 0)} filtered field records.`);
+    } catch (error) { handleError(error); }
+    finally { button.disabled = ui.fields.length === 0; }
   }
 
   function csvCell(value) {
     let text = String(value ?? "");
-    // Prevent spreadsheet formula execution from user-controlled text cells.
-    if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
+    // Only untrusted text fields need formula-prefix neutralization; numeric negatives remain numeric.
+    if (typeof value === "string" && /^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
     return `"${text.replaceAll('"', '""')}"`;
   }
 

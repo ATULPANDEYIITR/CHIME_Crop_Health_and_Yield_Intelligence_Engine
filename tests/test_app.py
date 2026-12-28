@@ -180,6 +180,8 @@ class ApplicationTests(unittest.TestCase):
         response, body = self.client.request("/")
         self.assertEqual(response["status"], "200 OK")
         self.assertIn(b"Crop Health", body)
+        self.assertIn(b"Recent field activity", body)
+        self.assertIn(b"Export filtered CSV", body)
         self.assertIn("text/html", response["headers"]["Content-Type"])
 
 

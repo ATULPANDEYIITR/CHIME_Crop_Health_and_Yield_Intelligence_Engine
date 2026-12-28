@@ -8,11 +8,11 @@ CHIME is a field-observation dashboard and decision-support API. It turns operat
 
 - **Field register:** create, view, search, filter by crop/risk, paginate, and delete field observations. Records retain the exact submitted measurements and generated assessment.
 - **Historical analytics:** daily health trends, crop breakdown, risk distribution, and recurring stress-signal counts for configurable windows up to 365 days.
-- **Audit history:** request-correlated field creation/deletion events, exposed through a protected audit API.
+- **Audit history:** request-correlated field creation/deletion events, exposed through a protected API and a recent-activity dashboard feed.
 - **Crop health index:** weighted vegetation (35%), soil moisture (25%), pH (15%), temperature (15%), and seven-day rainfall (10%) components.
 - **Stress signals:** interpretable indicators and conservative follow-up suggestions linked to out-of-band readings.
 - **Indicative yield arithmetic:** crop baseline × health factor × field area, shown in metric tonnes with the assumptions disclosed.
-- **Dashboard:** responsive overview, crop comparison, risk distribution, and CSV export.
+- **Dashboard:** responsive overview, historical trends, stress indicators, recent audit activity, and filtered full-register CSV export.
 - **API:** same-origin JSON endpoints under `/api/v1`, with request validation, request-size limits, and optional bearer-token protection.
 - **Persistence:** SQLite with WAL mode, indexed field lookups, and a versioned schema marker.
 - **Database operations:** verified online backups, read-only integrity checks, and documented restore steps.

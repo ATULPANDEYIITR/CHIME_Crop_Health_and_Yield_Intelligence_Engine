@@ -112,10 +112,21 @@
         </article>
       </section>
 
+      <section class="panel activity-panel" aria-labelledby="activity-title">
+        <div class="panel-heading">
+          <div><p class="eyebrow">AUDIT TRAIL</p><h2 id="activity-title">Recent field activity</h2></div>
+          <span class="panel-tag">LATEST 12 EVENTS</span>
+        </div>
+        <div class="activity-list" id="activity-list" aria-live="polite">
+          <div class="empty-inline">Field creation and deletion events will appear here.</div>
+        </div>
+        <p class="panel-footnote">The feed records event type, client category, request correlation, and time. It does not identify individual users.</p>
+      </section>
+
       <section class="panel register-panel" id="field-register">
         <div class="register-header">
           <div><p class="eyebrow">YOUR FIELD INVENTORY</p><h2>Field register</h2><p class="panel-subtitle">Each record stores its input readings and the resulting assessment.</p></div>
-          <div class="register-actions"><button class="button button-secondary" id="export-button" type="button" disabled>↓ Export page CSV</button><button class="button button-primary" id="add-field-button" type="button"><span>＋</span> Add field</button></div>
+          <div class="register-actions"><button class="button button-secondary" id="export-button" type="button" disabled>↓ Export filtered CSV</button><button class="button button-primary" id="add-field-button" type="button"><span>＋</span> Add field</button></div>
         </div>
         <div class="table-tools">
           <label class="search-box"><span aria-hidden="true">⌕</span><input id="field-search" type="search" placeholder="Search field or location" autocomplete="off"></label>
