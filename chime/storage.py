@@ -87,6 +87,13 @@ class FieldStore:
             connection.execute("CREATE INDEX IF NOT EXISTS idx_audit_resource ON audit_events(resource_id, occurred_at DESC)")
             connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
+    def readiness(self) -> dict[str, int | str]:
+        """Confirm that SQLite accepts a query and report the active schema version."""
+        with self._connection() as connection:
+            connection.execute("SELECT 1").fetchone()
+            version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+        return {"database": "ok", "schema_version": version}
+
     @staticmethod
     def _decode(row: sqlite3.Row) -> dict[str, Any]:
         return {

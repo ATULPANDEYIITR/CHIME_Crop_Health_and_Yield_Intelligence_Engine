@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hmac
 import json
+import logging
 import mimetypes
 import os
 import sqlite3
@@ -18,6 +19,7 @@ from chime.storage import FieldStore
 ROOT = Path(__file__).resolve().parent.parent
 WEB_ROOT = ROOT / "web"
 MAX_BODY_BYTES = 64 * 1024
+LOGGER = logging.getLogger(__name__)
 
 
 class ChimeApplication:
@@ -40,7 +42,7 @@ class ChimeApplication:
         ]
 
         try:
-            if path.startswith("/api/v1/") and path not in {"/api/v1/health", "/api/v1/config"}:
+            if path.startswith("/api/v1/") and path not in {"/api/v1/health", "/api/v1/ready", "/api/v1/config"}:
                 if not self._authorized(environ):
                     return self._json(start_response, "401 Unauthorized", {"error": "unauthorized", "message": "A valid CHIME API token is required."}, headers, extra=(("WWW-Authenticate", "Bearer"),))
             if method not in {"GET", "POST", "DELETE"}:
@@ -51,6 +53,9 @@ class ChimeApplication:
                 return self._static(path, method, start_response, headers)
             if path == "/api/v1/health" and method == "GET":
                 return self._json(start_response, "200 OK", {"status": "ok", "service": "CHIME", "version": __version__}, headers)
+            if path == "/api/v1/ready" and method == "GET":
+                readiness = self.store.readiness()
+                return self._json(start_response, "200 OK", {"status": "ready", "service": "CHIME", **readiness}, headers)
             if path == "/api/v1/config" and method == "GET":
                 config = {"crops": sorted(CROP_PROFILES), "growth_stages": list(GROWTH_STAGES), "units": {"area": "hectares", "yield": "metric tonnes", "rainfall": "millimetres", "temperature": "degrees Celsius"}}
                 return self._json(start_response, "200 OK", config, headers)
@@ -141,11 +146,15 @@ class ChimeApplication:
             return self._json(start_response, "422 Unprocessable Entity", {"error": "validation_error", "message": str(exc)}, headers)
         except json.JSONDecodeError:
             return self._json(start_response, "400 Bad Request", {"error": "invalid_json", "message": "Request body must contain valid JSON."}, headers)
-        except (OSError, sqlite3.Error) as exc:
+        except (OSError, sqlite3.Error):
+            LOGGER.exception("CHIME storage failure request_id=%s method=%s path=%s", request_id, method, path)
             # Do not leak database paths or internal exception details to API clients.
             return self._json(start_response, "503 Service Unavailable", {"error": "storage_unavailable", "message": "The field store is temporarily unavailable."}, headers)
         except UnicodeDecodeError:
             return self._json(start_response, "400 Bad Request", {"error": "invalid_encoding", "message": "Request body must be UTF-8 encoded."}, headers)
+        except Exception:
+            LOGGER.exception("CHIME unhandled failure request_id=%s method=%s path=%s", request_id, method, path)
+            return self._json(start_response, "500 Internal Server Error", {"error": "internal_error", "message": "An unexpected server error occurred."}, headers)
 
     def _authorized(self, environ: dict[str, Any]) -> bool:
         if not self.api_token:

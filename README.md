@@ -102,7 +102,8 @@ Health and configuration endpoints are public. Field and aggregate endpoints req
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/health` | Liveness probe and version |
+| `GET` | `/api/v1/health` | Process liveness and version |
+| `GET` | `/api/v1/ready` | Database readiness and active schema version |
 | `GET` | `/api/v1/config` | Crop and growth-stage choices, units |
 | `GET` | `/api/v1/summary` | Aggregate health, risk, and indicative yield |
 | `GET` | `/api/v1/analytics?days=30` | Historical health trends, crop performance, and stress signals |
@@ -180,12 +181,12 @@ docker compose up -d
 
 The host port is bound to `127.0.0.1:8080`; the named `chime-data` volume persists the SQLite database. To configure an API token, copy `.env.example` to `.env`, set `CHIME_API_TOKEN` to a high-entropy secret, and restart the service. Do not commit `.env`.
 
-For remote access, put CHIME behind a TLS reverse proxy, restrict inbound network access, set a strong API token, and back up the persistent volume. The container runs as a non-root user, drops Linux capabilities, uses a read-only root filesystem, and exposes a health check. Do not publish an unprotected instance to the public internet.
+For remote access, put CHIME behind a TLS reverse proxy, restrict inbound network access, set a strong API token, and back up the persistent volume. The container runs as a non-root user, drops Linux capabilities, uses a read-only root filesystem, and exposes a database-readiness health check. Do not publish an unprotected instance to the public internet.
 
 ## Data, privacy, and troubleshooting
 
 - Field observations are stored locally in SQLite. The application does not send data to external services.
-- Back up the database while the application is stopped, or use SQLite's online backup mechanism. Restore into the configured `CHIME_DATABASE_PATH` and verify `/api/v1/health` plus the field register.
+- Back up the database while the application is stopped, or use SQLite's online backup mechanism. Restore into the configured `CHIME_DATABASE_PATH` and verify `/api/v1/health`, `/api/v1/ready`, and the field register.
 - `401 Unauthorized`: the API token is missing or invalid. Open the key control in the header and enter the configured token.
 - `503 Service Unavailable`: check database path permissions, available disk space, and whether the volume is mounted read/write.
 - Port already in use: change `CHIME_PORT` for a local run or `CHIME_PUBLISHED_PORT` for Compose.

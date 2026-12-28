@@ -56,6 +56,24 @@ class ApplicationTests(unittest.TestCase):
         self.assertIn("Content-Security-Policy", response["headers"])
         self.assertEqual(len(response["headers"]["X-Request-ID"]), 32)
 
+    def test_readiness_is_public_and_confirms_database_access(self):
+        response, payload = self.client.request("/api/v1/ready")
+        self.assertEqual(response["status"], "200 OK")
+        self.assertEqual(payload["status"], "ready")
+        self.assertEqual(payload["database"], "ok")
+        self.assertEqual(payload["schema_version"], 1)
+
+    def test_unhandled_errors_return_safe_response_with_request_id(self):
+        def fail_readiness():
+            raise RuntimeError("private implementation detail")
+        self.client.app.store.readiness = fail_readiness
+
+        response, payload = self.client.request("/api/v1/ready")
+        self.assertEqual(response["status"], "500 Internal Server Error")
+        self.assertEqual(payload["error"], "internal_error")
+        self.assertNotIn("private implementation detail", payload["message"])
+        self.assertEqual(len(response["headers"]["X-Request-ID"]), 32)
+
     def test_private_api_requires_token(self):
         response, payload = self.client.request("/api/v1/summary")
         self.assertEqual(response["status"], "401 Unauthorized")

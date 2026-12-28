@@ -1,6 +1,6 @@
 # CHIME API reference
 
-All API responses are JSON except static assets and empty `204` responses. Field and audit endpoints are protected when `CHIME_API_TOKEN` is configured. Health and configuration remain public.
+All API responses are JSON except static assets and empty `204` responses. Field and audit endpoints are protected when `CHIME_API_TOKEN` is configured. Liveness, readiness, and configuration remain public.
 
 ## Request correlation
 
@@ -10,7 +10,8 @@ Every response includes `X-Request-ID`. CHIME generates this identifier for each
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | /api/v1/health | Liveness and version |
+| GET | /api/v1/health | Process liveness and version |
+| GET | /api/v1/ready | Database readiness and active schema version |
 | GET | /api/v1/config | Crop, stage and unit registry |
 | GET | /api/v1/summary | Aggregate field summary |
 | GET | /api/v1/fields | Searchable, filterable field page |
@@ -55,3 +56,8 @@ The audit log is append-only through the application API. Database administrator
 `GET /api/v1/analytics?days=30` returns aggregates of field observations created within a trailing UTC window. `days` must be an integer from 1 to 365 (default 30).
 
 The response includes the observation count, mean health score, indicative yield arithmetic, risk counts, daily aggregates, crop breakdown, and the ten most frequently occurring stress indicators. The trend includes dates with saved observations only; missing dates are not treated as zero-health days. The output describes the saved heuristic assessments and is not a forecast or a confirmed agronomic diagnosis.
+
+
+## Liveness and readiness
+
+`GET /api/v1/health` is a lightweight process liveness response. `GET /api/v1/ready` performs a small database query and reports the schema version; it returns a service-unavailable response when the store cannot be reached. Neither endpoint exposes database paths or credentials. The Docker health check uses readiness so a running process with an unavailable database is not treated as healthy.
