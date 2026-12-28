@@ -95,13 +95,32 @@
         </article>
       </section>
 
+      <section class="analytics-grid" aria-label="Historical crop analytics">
+        <article class="panel analytics-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">HISTORICAL SIGNAL</p><h2>Crop health trend</h2></div>
+            <label class="filter-control analytics-window">Window<select id="analytics-window"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">365 days</option></select></label>
+          </div>
+          <div class="analytics-stats" id="analytics-stats" aria-live="polite"></div>
+          <div class="trend-chart" id="health-trend"><div class="empty-inline">Analytics will appear when field observations are available.</div></div>
+          <p class="panel-footnote">Daily mean health score from saved observations in the selected window. Dates with no observations are omitted.</p>
+        </article>
+        <article class="panel analytics-panel">
+          <div class="panel-heading"><div><p class="eyebrow">RECURRING CONDITIONS</p><h2>Top stress signals</h2></div><span class="panel-tag">OBSERVATIONS</span></div>
+          <div class="stressor-list" id="top-stressors"><div class="empty-inline">No stress signals recorded in this window.</div></div>
+          <p class="panel-footnote">Counts are signal occurrences in stored assessments, not unique farms or confirmed diagnoses.</p>
+        </article>
+      </section>
+
       <section class="panel register-panel" id="field-register">
         <div class="register-header">
           <div><p class="eyebrow">YOUR FIELD INVENTORY</p><h2>Field register</h2><p class="panel-subtitle">Each record stores its input readings and the resulting assessment.</p></div>
-          <div class="register-actions"><button class="button button-secondary" id="export-button" type="button" disabled>↓ Export CSV</button><button class="button button-primary" id="add-field-button" type="button"><span>＋</span> Add field</button></div>
+          <div class="register-actions"><button class="button button-secondary" id="export-button" type="button" disabled>↓ Export page CSV</button><button class="button button-primary" id="add-field-button" type="button"><span>＋</span> Add field</button></div>
         </div>
         <div class="table-tools">
-          <label class="search-box"><span aria-hidden="true">⌕</span><input id="field-search" type="search" placeholder="Search field, location or crop" autocomplete="off"></label>
+          <label class="search-box"><span aria-hidden="true">⌕</span><input id="field-search" type="search" placeholder="Search field or location" autocomplete="off"></label>
+          <label class="filter-control">Crop<select id="crop-filter"><option value="">All crops</option></select></label>
+          <label class="filter-control">Risk<select id="risk-filter"><option value="">All risks</option><option value="stable">Stable</option><option value="watch">Watch</option><option value="elevated">Elevated</option></select></label>
           <span class="record-count" id="record-count">0 RECORDS</span>
         </div>
         <div class="table-scroll">
@@ -109,6 +128,10 @@
             <thead><tr><th>FIELD / LOCATION</th><th>CROP</th><th>GROWTH STAGE</th><th>AREA</th><th>HEALTH</th><th>RISK</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody id="field-rows"><tr><td colspan="7" class="empty-table"><span class="empty-icon">⌖</span><strong>Your field register is ready</strong><span>Add a field observation to start building your crop intelligence view.</span><button class="button button-primary" type="button" id="empty-add-button">Add first field</button></td></tr></tbody>
           </table>
+        </div>
+        <div class="table-pagination">
+          <span id="pagination-status">Showing 0 of 0 records</span>
+          <div><button class="button button-secondary" id="previous-page" type="button" disabled>← Previous</button><button class="button button-secondary" id="next-page" type="button" disabled>Next →</button></div>
         </div>
       </section>
 

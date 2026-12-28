@@ -7,7 +7,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from contextlib import contextmanager
 from collections.abc import Iterator
 
@@ -227,6 +227,66 @@ class FieldStore:
             "limit": limit,
             "offset": offset,
             "has_more": offset + len(rows) < total,
+        }
+
+    def analytics(self, days: int = 30) -> dict[str, Any]:
+        if not 1 <= days <= 365:
+            raise ValueError("days must be between 1 and 365")
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds").replace("+00:00", "Z")
+        with self._connection() as connection:
+            totals = connection.execute(
+                """SELECT COUNT(*) AS field_count,
+                          COALESCE(AVG(health_score), 0) AS average_health,
+                          COALESCE(SUM(json_extract(analysis_json, '$.estimated_total_yield_tonnes')), 0) AS expected_yield
+                   FROM fields WHERE created_at >= ?""", (cutoff,),
+            ).fetchone()
+            risks = connection.execute(
+                "SELECT risk_level, COUNT(*) AS count FROM fields WHERE created_at >= ? GROUP BY risk_level", (cutoff,),
+            ).fetchall()
+            daily = connection.execute(
+                """SELECT substr(created_at, 1, 10) AS day, COUNT(*) AS field_count,
+                          AVG(health_score) AS average_health,
+                          COALESCE(SUM(json_extract(analysis_json, '$.estimated_total_yield_tonnes')), 0) AS expected_yield
+                   FROM fields WHERE created_at >= ?
+                   GROUP BY substr(created_at, 1, 10) ORDER BY day ASC""", (cutoff,),
+            ).fetchall()
+            crops = connection.execute(
+                """SELECT crop, COUNT(*) AS field_count, AVG(health_score) AS average_health,
+                          COALESCE(SUM(json_extract(analysis_json, '$.estimated_total_yield_tonnes')), 0) AS expected_yield
+                   FROM fields WHERE created_at >= ? GROUP BY crop ORDER BY field_count DESC, crop ASC""", (cutoff,),
+            ).fetchall()
+            stressors = connection.execute(
+                """SELECT json_extract(signal.value, '$.key') AS signal_key,
+                          json_extract(signal.value, '$.label') AS label, COUNT(*) AS occurrences
+                   FROM fields, json_each(fields.analysis_json, '$.stress_indicators') AS signal
+                   WHERE fields.created_at >= ?
+                   GROUP BY signal_key, label ORDER BY occurrences DESC, label ASC LIMIT 10""", (cutoff,),
+            ).fetchall()
+        risk_counts = {"stable": 0, "watch": 0, "elevated": 0}
+        risk_counts.update({item["risk_level"]: int(item["count"]) for item in risks})
+        return {
+            "window_days": days, "from": cutoff, "generated_at": utc_now(),
+            "field_count": int(totals["field_count"]),
+            "average_health": round(float(totals["average_health"]), 1),
+            "expected_yield_tonnes": round(float(totals["expected_yield"]), 2),
+            "risk_counts": risk_counts,
+            "daily_trend": [
+                {"date": item["day"], "field_count": int(item["field_count"]),
+                 "average_health": round(float(item["average_health"]), 1),
+                 "expected_yield_tonnes": round(float(item["expected_yield"]), 2)}
+                for item in daily
+            ],
+            "crop_breakdown": [
+                {"crop": item["crop"], "field_count": int(item["field_count"]),
+                 "average_health": round(float(item["average_health"]), 1),
+                 "expected_yield_tonnes": round(float(item["expected_yield"]), 2)}
+                for item in crops
+            ],
+            "top_stressors": [
+                {"key": item["signal_key"], "label": item["label"], "occurrences": int(item["occurrences"])}
+                for item in stressors
+            ],
+            "interpretation": "Historical aggregates of saved operator observations; not a calibrated crop forecast.",
         }
 
     def summary(self) -> dict[str, Any]:

@@ -82,6 +82,22 @@ class FieldStoreTests(unittest.TestCase):
         self.assertEqual(events["total"], 2)
         self.assertEqual({item["event_type"] for item in events["items"]}, {"field.created", "field.deleted"})
 
+    def test_historical_analytics_aggregates_saved_observations(self):
+        self.store.create(self.observation, self.analysis)
+        report = self.store.analytics(days=30)
+        self.assertEqual(report["window_days"], 30)
+        self.assertEqual(report["field_count"], 1)
+        self.assertEqual(report["risk_counts"][self.analysis["risk_level"]], 1)
+        self.assertEqual(report["daily_trend"][0]["field_count"], 1)
+        self.assertEqual(report["crop_breakdown"][0]["crop"], "Wheat")
+        self.assertIn("not a calibrated", report["interpretation"])
+
+    def test_historical_analytics_rejects_invalid_window(self):
+        for days in (0, 366):
+            with self.subTest(days=days):
+                with self.assertRaises(ValueError):
+                    self.store.analytics(days)
+
     def test_audit_filter_returns_empty_page_for_unknown_resource(self):
         page = self.store.audit_page(resource_id="missing")
         self.assertEqual(page["items"], [])

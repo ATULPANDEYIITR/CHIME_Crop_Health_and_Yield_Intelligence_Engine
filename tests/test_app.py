@@ -132,6 +132,20 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(response["status"], "400 Bad Request")
         self.assertEqual(payload["error"], "invalid_query")
 
+    def test_analytics_api_is_protected_and_validates_window(self):
+        response, payload = self.client.request("/api/v1/analytics")
+        self.assertEqual(response["status"], "401 Unauthorized")
+        self.assertEqual(payload["error"], "unauthorized")
+        self.client.request("/api/v1/fields", "POST", VALID, self.auth)
+        response, report = self.client.request("/api/v1/analytics?days=30", headers=self.auth)
+        self.assertEqual(response["status"], "200 OK")
+        self.assertEqual(report["field_count"], 1)
+        self.assertEqual(report["window_days"], 30)
+        self.assertEqual(len(report["daily_trend"]), 1)
+        response, payload = self.client.request("/api/v1/analytics?days=400", headers=self.auth)
+        self.assertEqual(response["status"], "400 Bad Request")
+        self.assertEqual(payload["error"], "invalid_query")
+
     def test_audit_api_is_protected_and_exposes_mutation_history(self):
         response, _ = self.client.request("/api/v1/fields", "POST", VALID, self.auth)
         self.assertEqual(response["status"], "201 Created")

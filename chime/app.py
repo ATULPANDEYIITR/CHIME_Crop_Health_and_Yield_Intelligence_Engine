@@ -56,6 +56,15 @@ class ChimeApplication:
                 return self._json(start_response, "200 OK", config, headers)
             if path == "/api/v1/summary" and method == "GET":
                 return self._json(start_response, "200 OK", self.store.summary(), headers)
+            if path == "/api/v1/analytics" and method == "GET":
+                raw_days = query.get("days", ["30"])[0]
+                try:
+                    days = int(raw_days)
+                except (TypeError, ValueError):
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "days must be an integer from 1 to 365."}, headers)
+                if not 1 <= days <= 365:
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "days must be an integer from 1 to 365."}, headers)
+                return self._json(start_response, "200 OK", self.store.analytics(days), headers)
             if path == "/api/v1/fields" and method == "GET":
                 raw_limit = query.get("limit", ["100"])[0]
                 raw_offset = query.get("offset", ["0"])[0]

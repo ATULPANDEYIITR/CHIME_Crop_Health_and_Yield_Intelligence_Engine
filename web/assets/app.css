@@ -144,3 +144,26 @@ thead { background: #fff; }th { padding: 12px 15px; color: #9aa59e; font-size: 8
 @media (max-width: 760px) { .sidebar { position: sticky; width: 100%; height: auto; inset: 0; flex-direction: row; align-items: center; padding: 10px 16px; }.brand { padding: 0; }.brand-mark { width: 32px; height: 32px; }.brand strong { font-size: 14px; }.brand small { font-size: 7px; }.workspace-label, .side-nav, .sidebar-bottom { display: none; }.main-content { margin: 0; padding: 0 16px 22px; }.topbar { height: 55px; }.welcome-row { min-height: 210px; padding: 24px; margin: 18px 0 23px; }.welcome-copy { max-width: 380px; }.welcome-art { right: -90px; opacity: .3; }.content-grid { grid-template-columns: 1fr; }.register-header { align-items: flex-start; flex-direction: column; }.register-actions { align-self: stretch; }.register-actions .button { flex: 1; }.app-footer { flex-direction: column; }.live-pill { display: none; } }
 @media (max-width: 470px) { .stat-grid { gap: 8px; }.stat-card { min-height: 110px; padding: 12px; }.stat-label { font-size: 7px; }.stat-value { font-size: 23px; }.stat-foot { font-size: 8px; }.welcome-row h1 { font-size: 28px; }.welcome-copy { font-size: 10px; }.section-heading { align-items: flex-start; flex-direction: column; gap: 5px; }.panel { padding: 16px; }.register-panel { padding: 16px 0 0; }.register-header { padding: 0 15px 15px; }.table-tools { padding: 9px 14px; }.form-grid { grid-template-columns: 1fr; }.span-two { grid-column: span 1; }.form-divider { align-items: flex-start; flex-direction: column; gap: 4px; }.modal form { padding: 19px; }.modal-disclaimer { text-align: left; }.risk-legend { gap: 10px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+
+
+/* Historical analytics and server-side field registry controls */
+.analytics-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:20px;margin:22px 0}
+.analytics-panel{min-width:0}.analytics-window{min-width:112px}
+.analytics-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 8px}
+.analytics-stat{display:flex;flex-direction:column;gap:5px;padding:11px 12px;border:1px solid var(--line,#e2e8e2);border-radius:10px;background:var(--surface-soft,#f7f9f6)}
+.analytics-stat span{font-size:10px;letter-spacing:.08em;color:var(--muted,#718078)}
+.analytics-stat strong{font-size:18px;font-weight:700;color:var(--ink,#1d3028)}
+.trend-chart{min-height:190px;padding:8px 0 0}.trend-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart-gridline{stroke:#e6ece6;stroke-width:1}.chart-axis-label{fill:#738078;font-size:11px}
+.health-trend-line{fill:none;stroke:#2d8060;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.health-trend-point{fill:#fff;stroke:#2d8060;stroke-width:2.5}
+.stressor-list{display:flex;flex-direction:column;gap:15px;margin:20px 0}.stressor-row{display:flex;flex-direction:column;gap:7px}
+.stressor-label{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;color:var(--ink,#1d3028);font-size:12px}
+.stressor-label strong{flex:0 0 auto;font-variant-numeric:tabular-nums}
+.stressor-track{height:7px;border-radius:99px;background:#edf1ec;overflow:hidden}.stressor-track span{display:block;height:100%;border-radius:inherit;background:#c58e43}
+.table-tools{flex-wrap:wrap}.filter-control{display:inline-flex;align-items:center;gap:7px;font-size:11px;color:var(--muted,#718078)}
+.filter-control select{min-height:38px;border:1px solid var(--line,#e2e8e2);border-radius:9px;padding:0 10px;color:var(--ink,#1d3028);background:#fff;font:inherit}
+.table-pagination{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-top:1px solid var(--line,#e2e8e2);color:var(--muted,#718078);font-size:11px}
+.table-pagination>div{display:flex;gap:8px}.table-pagination .button{min-height:34px;padding:0 11px;font-size:11px}
+@media(max-width:900px){.analytics-grid{grid-template-columns:1fr}}
+@media(max-width:620px){.analytics-stats{grid-template-columns:1fr}.table-pagination{align-items:flex-start;flex-direction:column}.filter-control{flex:1 1 auto}}

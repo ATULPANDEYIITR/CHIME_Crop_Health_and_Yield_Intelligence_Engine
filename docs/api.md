@@ -48,3 +48,10 @@ curl -H "Authorization: Bearer $CHIME_API_TOKEN" \
 ```
 
 The audit log is append-only through the application API. Database administrators can still modify the SQLite file directly; it is not tamper-proof storage or a compliance certification.
+
+
+## Historical analytics
+
+`GET /api/v1/analytics?days=30` returns aggregates of field observations created within a trailing UTC window. `days` must be an integer from 1 to 365 (default 30).
+
+The response includes the observation count, mean health score, indicative yield arithmetic, risk counts, daily aggregates, crop breakdown, and the ten most frequently occurring stress indicators. The trend includes dates with saved observations only; missing dates are not treated as zero-health days. The output describes the saved heuristic assessments and is not a forecast or a confirmed agronomic diagnosis.

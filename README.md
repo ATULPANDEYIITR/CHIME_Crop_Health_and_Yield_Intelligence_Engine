@@ -6,7 +6,9 @@ CHIME is a field-observation dashboard and decision-support API. It turns operat
 
 ## What is included
 
-- **Field register:** create, view, search, and delete field observations. Records retain the exact submitted measurements and generated assessment.
+- **Field register:** create, view, search, filter by crop/risk, paginate, and delete field observations. Records retain the exact submitted measurements and generated assessment.
+- **Historical analytics:** daily health trends, crop breakdown, risk distribution, and recurring stress-signal counts for configurable windows up to 365 days.
+- **Audit history:** request-correlated field creation/deletion events, exposed through a protected audit API.
 - **Crop health index:** weighted vegetation (35%), soil moisture (25%), pH (15%), temperature (15%), and seven-day rainfall (10%) components.
 - **Stress signals:** interpretable indicators and conservative follow-up suggestions linked to out-of-band readings.
 - **Indicative yield arithmetic:** crop baseline × health factor × field area, shown in metric tonnes with the assumptions disclosed.
@@ -102,7 +104,9 @@ Health and configuration endpoints are public. Field and aggregate endpoints req
 | `GET` | `/api/v1/health` | Liveness probe and version |
 | `GET` | `/api/v1/config` | Crop and growth-stage choices, units |
 | `GET` | `/api/v1/summary` | Aggregate health, risk, and indicative yield |
-| `GET` | `/api/v1/fields?limit=100` | List field records (limit 1–200) |
+| `GET` | `/api/v1/analytics?days=30` | Historical health trends, crop performance, and stress signals |
+| `GET` | `/api/v1/audit?limit=100` | Protected field mutation audit history |
+| `GET` | `/api/v1/fields?limit=50&offset=0&crop=Wheat&risk_level=watch&search=north` | Search, filter, and paginate field records |
 | `POST` | `/api/v1/fields` | Validate, assess, and save a field observation |
 | `GET` | `/api/v1/fields/{id}` | Retrieve one field |
 | `DELETE` | `/api/v1/fields/{id}` | Delete one field |
@@ -176,4 +180,4 @@ For remote access, put CHIME behind a TLS reverse proxy, restrict inbound networ
 - Empty dashboard: this is expected until you enter real observations; CHIME intentionally does not seed fabricated data.
 - Unexpected assessment: check units, sensor calibration, measurement time, and the crop reference bands in `chime/domain.py`.
 
-See [SECURITY.md](SECURITY.md) for deployment boundaries and vulnerability reporting. The project currently has no repository license file; no license is implied by this README.
+See the [API reference](docs/api.md) for filter, pagination, audit, and analytics contracts. See [SECURITY.md](SECURITY.md) for deployment boundaries and vulnerability reporting. The project currently has no repository license file; no license is implied by this README.
