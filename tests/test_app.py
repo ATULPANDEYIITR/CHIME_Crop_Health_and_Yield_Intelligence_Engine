@@ -147,8 +147,8 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(payload["error"], "invalid_query")
 
     def test_audit_api_is_protected_and_exposes_mutation_history(self):
-        response, _ = self.client.request("/api/v1/fields", "POST", VALID, self.auth)
-        self.assertEqual(response["status"], "201 Created")
+        create_response, _ = self.client.request("/api/v1/fields", "POST", VALID, self.auth)
+        self.assertEqual(create_response["status"], "201 Created")
 
         response, payload = self.client.request("/api/v1/audit")
         self.assertEqual(response["status"], "401 Unauthorized")
@@ -156,7 +156,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(response["status"], "200 OK")
         self.assertEqual(payload["total"], 1)
         self.assertEqual(payload["items"][0]["event_type"], "field.created")
-        self.assertEqual(payload["items"][0]["request_id"], response["headers"]["X-Request-ID"])
+        self.assertEqual(payload["items"][0]["request_id"], create_response["headers"]["X-Request-ID"])
 
     def test_dashboard_is_served(self):
         response, body = self.client.request("/")
