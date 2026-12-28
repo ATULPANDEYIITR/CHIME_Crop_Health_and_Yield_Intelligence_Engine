@@ -9,6 +9,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Callable
 from urllib.parse import parse_qs
+from uuid import uuid4
 
 from chime import __version__
 from chime.domain import CROP_PROFILES, GROWTH_STAGES, FieldObservation, ValidationError, analyse_observation
@@ -28,7 +29,9 @@ class ChimeApplication:
         method = str(environ.get("REQUEST_METHOD", "GET")).upper()
         path = str(environ.get("PATH_INFO", "/"))
         query = parse_qs(str(environ.get("QUERY_STRING", "")), keep_blank_values=True)
+        request_id = uuid4().hex
         headers: list[tuple[str, str]] = [
+            ("X-Request-ID", request_id),
             ("X-Content-Type-Options", "nosniff"),
             ("Referrer-Policy", "strict-origin-when-cross-origin"),
             ("X-Frame-Options", "DENY"),
@@ -55,13 +58,49 @@ class ChimeApplication:
                 return self._json(start_response, "200 OK", self.store.summary(), headers)
             if path == "/api/v1/fields" and method == "GET":
                 raw_limit = query.get("limit", ["100"])[0]
+                raw_offset = query.get("offset", ["0"])[0]
                 try:
                     limit = int(raw_limit)
+                    offset = int(raw_offset)
                 except (TypeError, ValueError):
-                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "limit must be an integer from 1 to 200."}, headers)
-                if not 1 <= limit <= 200:
-                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "limit must be an integer from 1 to 200."}, headers)
-                return self._json(start_response, "200 OK", {"items": self.store.list(limit), "limit": limit}, headers)
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "limit and offset must be integers."}, headers)
+                if not 1 <= limit <= 200 or not 0 <= offset <= 1_000_000:
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "limit must be 1–200 and offset must be 0–1000000."}, headers)
+                crop = query.get("crop", [""])[0].strip()
+                risk_level = query.get("risk_level", [""])[0].strip()
+                search = query.get("search", [""])[0].strip()
+                if crop and crop not in CROP_PROFILES:
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "crop is not supported."}, headers)
+                if risk_level and risk_level not in {"stable", "watch", "elevated"}:
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "risk_level must be stable, watch, or elevated."}, headers)
+                if len(search) > 120:
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "search cannot exceed 120 characters."}, headers)
+                page = self.store.list_page(
+                    limit=limit, offset=offset, crop=crop or None,
+                    risk_level=risk_level or None, search=search or None,
+                )
+                return self._json(start_response, "200 OK", page, headers)
+            if path == "/api/v1/audit" and method == "GET":
+                raw_limit = query.get("limit", ["100"])[0]
+                raw_offset = query.get("offset", ["0"])[0]
+                try:
+                    limit = int(raw_limit)
+                    offset = int(raw_offset)
+                except (TypeError, ValueError):
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "limit and offset must be integers."}, headers)
+                if not 1 <= limit <= 200 or not 0 <= offset <= 1_000_000:
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "limit must be 1–200 and offset must be 0–1000000."}, headers)
+                event_type = query.get("event_type", [""])[0].strip()
+                resource_id = query.get("resource_id", [""])[0].strip()
+                if event_type and event_type not in {"field.created", "field.deleted"}:
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "event_type must be field.created or field.deleted."}, headers)
+                if len(resource_id) > 64:
+                    return self._json(start_response, "400 Bad Request", {"error": "invalid_query", "message": "resource_id cannot exceed 64 characters."}, headers)
+                page = self.store.audit_page(
+                    limit=limit, offset=offset, event_type=event_type or None,
+                    resource_id=resource_id or None,
+                )
+                return self._json(start_response, "200 OK", page, headers)
             if path == "/api/v1/fields" and method == "POST":
                 body, error_response = self._read_json(environ, start_response, headers)
                 if error_response is not None:
@@ -69,7 +108,8 @@ class ChimeApplication:
                 observation = FieldObservation.from_payload(body)
                 observation_dict = observation.to_dict()
                 analysis = analyse_observation(observation)
-                created = self.store.create(observation_dict, analysis)
+                actor = "authenticated_client" if self.api_token else "local_client"
+                created = self.store.create(observation_dict, analysis, actor=actor, request_id=request_id)
                 return self._json(start_response, "201 Created", created, headers, extra=(("Location", f"/api/v1/fields/{created['id']}"),))
             prefix = "/api/v1/fields/"
             if path.startswith(prefix):
@@ -82,7 +122,8 @@ class ChimeApplication:
                         return self._json(start_response, "404 Not Found", {"error": "not_found", "message": "Field not found."}, headers)
                     return self._json(start_response, "200 OK", item, headers)
                 if method == "DELETE":
-                    if not self.store.delete(identifier):
+                    actor = "authenticated_client" if self.api_token else "local_client"
+                    if not self.store.delete(identifier, actor=actor, request_id=request_id):
                         return self._json(start_response, "404 Not Found", {"error": "not_found", "message": "Field not found."}, headers)
                     return self._empty(start_response, "204 No Content", headers)
                 return self._json(start_response, "405 Method Not Allowed", {"error": "method_not_allowed", "message": "Method not supported for this field."}, headers, extra=(("Allow", "GET, DELETE"),))

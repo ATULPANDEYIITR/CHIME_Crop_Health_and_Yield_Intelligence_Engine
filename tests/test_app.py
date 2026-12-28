@@ -54,6 +54,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(payload["status"], "ok")
         self.assertEqual(response["headers"]["X-Frame-Options"], "DENY")
         self.assertIn("Content-Security-Policy", response["headers"])
+        self.assertEqual(len(response["headers"]["X-Request-ID"]), 32)
 
     def test_private_api_requires_token(self):
         response, payload = self.client.request("/api/v1/summary")
@@ -105,6 +106,43 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(response["status"], "400 Bad Request")
         response, _ = self.client.request("/api/v1/missing", headers=self.auth)
         self.assertEqual(response["status"], "404 Not Found")
+
+    def test_field_api_supports_pagination_and_filters(self):
+        first, _ = self.client.request("/api/v1/fields", "POST", VALID, self.auth)
+        second, _ = self.client.request("/api/v1/fields", "POST", {**VALID, "name": "South Block", "crop": "Rice"}, self.auth)
+        self.assertEqual(first["status"], "201 Created")
+        self.assertEqual(second["status"], "201 Created")
+
+        response, page = self.client.request("/api/v1/fields?limit=1&offset=0", headers=self.auth)
+        self.assertEqual(response["status"], "200 OK")
+        self.assertEqual(page["total"], 2)
+        self.assertEqual(page["limit"], 1)
+        self.assertTrue(page["has_more"])
+
+        response, filtered = self.client.request("/api/v1/fields?crop=Rice&search=south", headers=self.auth)
+        self.assertEqual(response["status"], "200 OK")
+        self.assertEqual(filtered["total"], 1)
+        self.assertEqual(filtered["items"][0]["name"], "South Block")
+
+    def test_invalid_field_query_parameters_are_rejected(self):
+        response, payload = self.client.request("/api/v1/fields?limit=201", headers=self.auth)
+        self.assertEqual(response["status"], "400 Bad Request")
+        self.assertEqual(payload["error"], "invalid_query")
+        response, payload = self.client.request("/api/v1/fields?risk_level=critical", headers=self.auth)
+        self.assertEqual(response["status"], "400 Bad Request")
+        self.assertEqual(payload["error"], "invalid_query")
+
+    def test_audit_api_is_protected_and_exposes_mutation_history(self):
+        response, _ = self.client.request("/api/v1/fields", "POST", VALID, self.auth)
+        self.assertEqual(response["status"], "201 Created")
+
+        response, payload = self.client.request("/api/v1/audit")
+        self.assertEqual(response["status"], "401 Unauthorized")
+        response, payload = self.client.request("/api/v1/audit?event_type=field.created", headers=self.auth)
+        self.assertEqual(response["status"], "200 OK")
+        self.assertEqual(payload["total"], 1)
+        self.assertEqual(payload["items"][0]["event_type"], "field.created")
+        self.assertEqual(payload["items"][0]["request_id"], response["headers"]["X-Request-ID"])
 
     def test_dashboard_is_served(self):
         response, body = self.client.request("/")

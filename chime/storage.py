@@ -63,6 +63,20 @@ class FieldStore:
             """)
             connection.execute("CREATE INDEX IF NOT EXISTS idx_fields_updated ON fields(updated_at DESC)")
             connection.execute("CREATE INDEX IF NOT EXISTS idx_fields_crop ON fields(crop)")
+            connection.execute("CREATE INDEX IF NOT EXISTS idx_fields_risk_updated ON fields(risk_level, updated_at DESC)")
+            connection.execute("""
+                CREATE TABLE IF NOT EXISTS audit_events (
+                    event_id TEXT PRIMARY KEY,
+                    event_type TEXT NOT NULL CHECK (event_type IN ('field.created', 'field.deleted')),
+                    resource_type TEXT NOT NULL CHECK (resource_type = 'field'),
+                    resource_id TEXT NOT NULL,
+                    actor TEXT NOT NULL CHECK (actor IN ('authenticated_client', 'local_client', 'system')),
+                    request_id TEXT NOT NULL,
+                    occurred_at TEXT NOT NULL
+                )
+            """)
+            connection.execute("CREATE INDEX IF NOT EXISTS idx_audit_occurred ON audit_events(occurred_at DESC, event_id DESC)")
+            connection.execute("CREATE INDEX IF NOT EXISTS idx_audit_resource ON audit_events(resource_id, occurred_at DESC)")
 
     @staticmethod
     def _decode(row: sqlite3.Row) -> dict[str, Any]:
@@ -80,7 +94,31 @@ class FieldStore:
             "updated_at": row["updated_at"],
         }
 
-    def create(self, observation: dict[str, Any], analysis: dict[str, Any]) -> dict[str, Any]:
+    @staticmethod
+    def _write_audit_event(
+        connection: sqlite3.Connection,
+        event_type: str,
+        resource_id: str,
+        actor: str,
+        request_id: str | None,
+        occurred_at: str,
+    ) -> None:
+        safe_actor = actor if actor in {"authenticated_client", "local_client", "system"} else "system"
+        connection.execute(
+            """INSERT INTO audit_events
+               (event_id, event_type, resource_type, resource_id, actor, request_id, occurred_at)
+               VALUES (?, ?, 'field', ?, ?, ?, ?)""",
+            (str(uuid4()), event_type, resource_id, safe_actor, request_id or str(uuid4()), occurred_at),
+        )
+
+    def create(
+        self,
+        observation: dict[str, Any],
+        analysis: dict[str, Any],
+        *,
+        actor: str = "system",
+        request_id: str | None = None,
+    ) -> dict[str, Any]:
         identifier = str(uuid4())
         now = utc_now()
         with self._connection() as connection:
@@ -96,6 +134,7 @@ class FieldStore:
                     analysis["risk_level"], now, now,
                 ),
             )
+            self._write_audit_event(connection, "field.created", identifier, actor, request_id, now)
         return self.get(identifier)  # type: ignore[return-value]
 
     def get(self, identifier: str) -> dict[str, Any] | None:
@@ -103,15 +142,92 @@ class FieldStore:
             row = connection.execute("SELECT * FROM fields WHERE id = ?", (identifier,)).fetchone()
         return self._decode(row) if row else None
 
-    def list(self, limit: int = 100) -> list[dict[str, Any]]:
+    def list_page(
+        self,
+        limit: int = 100,
+        offset: int = 0,
+        *,
+        crop: str | None = None,
+        risk_level: str | None = None,
+        search: str | None = None,
+    ) -> dict[str, Any]:
+        clauses: list[str] = []
+        parameters: list[Any] = []
+        if crop:
+            clauses.append("crop = ?")
+            parameters.append(crop)
+        if risk_level:
+            clauses.append("risk_level = ?")
+            parameters.append(risk_level)
+        if search:
+            escaped = search.lower().replace("!", "!!").replace("%", "!%").replace("_", "!_")
+            pattern = f"%{escaped}%"
+            clauses.append("(LOWER(name) LIKE ? ESCAPE '!' OR LOWER(location) LIKE ? ESCAPE '!')")
+            parameters.extend((pattern, pattern))
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
         with self._connection() as connection:
-            rows = connection.execute("SELECT * FROM fields ORDER BY updated_at DESC, id ASC LIMIT ?", (limit,)).fetchall()
-        return [self._decode(row) for row in rows]
+            total = int(connection.execute(f"SELECT COUNT(*) FROM fields{where}", parameters).fetchone()[0])
+            rows = connection.execute(
+                f"SELECT * FROM fields{where} ORDER BY updated_at DESC, id ASC LIMIT ? OFFSET ?",
+                (*parameters, limit, offset),
+            ).fetchall()
+        items = [self._decode(row) for row in rows]
+        return {
+            "items": items,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "has_more": offset + len(items) < total,
+        }
 
-    def delete(self, identifier: str) -> bool:
+    def list(self, limit: int = 100) -> list[dict[str, Any]]:
+        return self.list_page(limit=limit)["items"]
+
+    def delete(
+        self,
+        identifier: str,
+        *,
+        actor: str = "system",
+        request_id: str | None = None,
+    ) -> bool:
         with self._connection() as connection:
             cursor = connection.execute("DELETE FROM fields WHERE id = ?", (identifier,))
+            if cursor.rowcount:
+                self._write_audit_event(connection, "field.deleted", identifier, actor, request_id, utc_now())
             return cursor.rowcount > 0
+
+    def audit_page(
+        self,
+        limit: int = 100,
+        offset: int = 0,
+        *,
+        event_type: str | None = None,
+        resource_id: str | None = None,
+    ) -> dict[str, Any]:
+        clauses: list[str] = []
+        parameters: list[Any] = []
+        if event_type:
+            clauses.append("event_type = ?")
+            parameters.append(event_type)
+        if resource_id:
+            clauses.append("resource_id = ?")
+            parameters.append(resource_id)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        with self._connection() as connection:
+            total = int(connection.execute(f"SELECT COUNT(*) FROM audit_events{where}", parameters).fetchone()[0])
+            rows = connection.execute(
+                f"""SELECT event_id, event_type, resource_type, resource_id, actor, request_id, occurred_at
+                    FROM audit_events{where}
+                    ORDER BY occurred_at DESC, event_id DESC LIMIT ? OFFSET ?""",
+                (*parameters, limit, offset),
+            ).fetchall()
+        return {
+            "items": [dict(row) for row in rows],
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "has_more": offset + len(rows) < total,
+        }
 
     def summary(self) -> dict[str, Any]:
         with self._connection() as connection:

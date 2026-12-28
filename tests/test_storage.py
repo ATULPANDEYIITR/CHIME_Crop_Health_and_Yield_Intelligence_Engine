@@ -40,5 +40,53 @@ class FieldStoreTests(unittest.TestCase):
         self.assertEqual(len(self.store.list(1)), 1)
 
 
+    def test_server_side_pagination_and_filters(self):
+        second_observation = FieldObservation.from_payload({**VALID, "name": "South Block", "crop": "Rice"})
+        second = second_observation.to_dict()
+        second_analysis = analyse_observation(second_observation)
+        self.store.create(self.observation, self.analysis)
+        self.store.create(second, second_analysis)
+
+        first_page = self.store.list_page(limit=1, offset=0)
+        self.assertEqual(first_page["total"], 2)
+        self.assertEqual(len(first_page["items"]), 1)
+        self.assertTrue(first_page["has_more"])
+
+        rice_page = self.store.list_page(limit=10, crop="Rice")
+        self.assertEqual(rice_page["total"], 1)
+        self.assertEqual(rice_page["items"][0]["crop"], "Rice")
+
+        search_page = self.store.list_page(limit=10, search="south")
+        self.assertEqual(search_page["total"], 1)
+        self.assertEqual(search_page["items"][0]["name"], "South Block")
+
+        risk_page = self.store.list_page(limit=10, risk_level=self.analysis["risk_level"])
+        self.assertGreaterEqual(risk_page["total"], 1)
+
+    def test_field_mutations_write_audit_events_atomically(self):
+        created = self.store.create(
+            self.observation, self.analysis,
+            actor="authenticated_client", request_id="request-create",
+        )
+        create_events = self.store.audit_page(event_type="field.created")
+        self.assertEqual(create_events["total"], 1)
+        event = create_events["items"][0]
+        self.assertEqual(event["resource_id"], created["id"])
+        self.assertEqual(event["actor"], "authenticated_client")
+        self.assertEqual(event["request_id"], "request-create")
+
+        self.assertTrue(self.store.delete(
+            created["id"], actor="local_client", request_id="request-delete",
+        ))
+        events = self.store.audit_page(resource_id=created["id"])
+        self.assertEqual(events["total"], 2)
+        self.assertEqual({item["event_type"] for item in events["items"]}, {"field.created", "field.deleted"})
+
+    def test_audit_filter_returns_empty_page_for_unknown_resource(self):
+        page = self.store.audit_page(resource_id="missing")
+        self.assertEqual(page["items"], [])
+        self.assertEqual(page["total"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
