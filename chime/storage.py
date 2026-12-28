@@ -12,6 +12,9 @@ from contextlib import contextmanager
 from collections.abc import Iterator
 
 
+SCHEMA_VERSION = 1
+
+
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
@@ -45,6 +48,11 @@ class FieldStore:
 
     def _initialize(self) -> None:
         with self._connection() as connection:
+            current_version = int(connection.execute("PRAGMA user_version").fetchone()[0])
+            if current_version > SCHEMA_VERSION:
+                raise RuntimeError(
+                    f"Database schema version {current_version} is newer than supported version {SCHEMA_VERSION}."
+                )
             connection.execute("PRAGMA journal_mode = WAL")
             connection.execute("""
                 CREATE TABLE IF NOT EXISTS fields (
@@ -77,6 +85,7 @@ class FieldStore:
             """)
             connection.execute("CREATE INDEX IF NOT EXISTS idx_audit_occurred ON audit_events(occurred_at DESC, event_id DESC)")
             connection.execute("CREATE INDEX IF NOT EXISTS idx_audit_resource ON audit_events(resource_id, occurred_at DESC)")
+            connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
     @staticmethod
     def _decode(row: sqlite3.Row) -> dict[str, Any]:

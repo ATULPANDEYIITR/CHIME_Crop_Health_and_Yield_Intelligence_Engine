@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,13 @@ class FieldStoreTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def test_schema_version_is_recorded_and_existing_database_is_preserved(self):
+        with sqlite3.connect(self.store.database_path) as connection:
+            version = connection.execute("PRAGMA user_version").fetchone()[0]
+            field_count = connection.execute("SELECT COUNT(*) FROM fields").fetchone()[0]
+        self.assertEqual(version, 1)
+        self.assertEqual(field_count, 0)
 
     def test_create_get_list_and_delete(self):
         created = self.store.create(self.observation, self.analysis)

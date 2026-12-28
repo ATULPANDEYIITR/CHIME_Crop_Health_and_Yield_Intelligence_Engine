@@ -14,7 +14,8 @@ CHIME is a field-observation dashboard and decision-support API. It turns operat
 - **Indicative yield arithmetic:** crop baseline × health factor × field area, shown in metric tonnes with the assumptions disclosed.
 - **Dashboard:** responsive overview, crop comparison, risk distribution, and CSV export.
 - **API:** same-origin JSON endpoints under `/api/v1`, with request validation, request-size limits, and optional bearer-token protection.
-- **Persistence:** SQLite with WAL mode and indexed field lookups.
+- **Persistence:** SQLite with WAL mode, indexed field lookups, and a versioned schema marker.
+- **Database operations:** verified online backups, read-only integrity checks, and documented restore steps.
 - **C++17 utility:** a standalone field-condition diagnostic score, separate from the crop-specific Python model.
 - **Operations:** Docker image, loopback-only Compose exposure, health check, non-root runtime, and GitHub Actions CI.
 
@@ -157,6 +158,17 @@ ctest --test-dir build --output-on-failure
 
 GitHub Actions runs the Python suite on Python 3.11, 3.12, and 3.13, builds and tests the C++17 target, runs the CLI smoke test, and builds the Docker image.
 
+## Database backup and integrity
+
+Create a verified online backup and check a database without modifying it:
+
+```bash
+python -m chime backup --destination backups/chime-latest.sqlite3
+python -m chime integrity-check --database backups/chime-latest.sqlite3
+```
+
+Existing backup files are protected from accidental replacement; use `--overwrite` only after checking the destination. See [database operations](docs/operations.md) for Docker, retention, and restore guidance.
+
 ## Container deployment
 
 Build and start with Compose:
@@ -180,4 +192,4 @@ For remote access, put CHIME behind a TLS reverse proxy, restrict inbound networ
 - Empty dashboard: this is expected until you enter real observations; CHIME intentionally does not seed fabricated data.
 - Unexpected assessment: check units, sensor calibration, measurement time, and the crop reference bands in `chime/domain.py`.
 
-See the [API reference](docs/api.md) for filter, pagination, audit, and analytics contracts. See [SECURITY.md](SECURITY.md) for deployment boundaries and vulnerability reporting. The project currently has no repository license file; no license is implied by this README.
+See the [API reference](docs/api.md) for filter, pagination, audit, and analytics contracts. See [database operations](docs/operations.md) for verified backup, integrity, and restore guidance. See [SECURITY.md](SECURITY.md) for deployment boundaries and vulnerability reporting. The project currently has no repository license file; no license is implied by this README.
